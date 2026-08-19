@@ -1,0 +1,39 @@
+{
+  "name": "Sandclock",
+  "purpose": "An animated hourglass timer with 5, 30, and 60 minute presets; sand falls in real time and a browser notification fires when time is up.",
+  "actors": [
+    "Visitor (no account needed)",
+    "Signed-in owner (optional, framework-provided)"
+  ],
+  "entities": [
+    {
+      "name": "TimerSession",
+      "relationships": [
+        "has a duration preset (5/30/60 minutes)",
+        "tracks started_at and ends_at",
+        "has status: running | finished"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Start a timer",
+      "description": "Pick 5, 30, or 60 minutes and start the hourglass; the sand animation runs from full to empty."
+    },
+    {
+      "name": "Watch the hourglass",
+      "description": "Animated sand falls continuously as time elapses; the page reflects remaining time live."
+    },
+    {
+      "name": "Get notified",
+      "description": "When the timer completes, a browser notification fires (user grants permission first); the animation finishes as the last grain falls."
+    },
+    {
+      "name": "Switch duration",
+      "description": "Swap between 5/30/60 minutes, resetting the run."
+    }
+  ],
+  "modules": null,
+  "integrations": null,
+  "seed_demo": "A fresh page with no running timer and the three preset buttons; a short 5-minute demo run demonstrates the animation and completion notification."
+}
