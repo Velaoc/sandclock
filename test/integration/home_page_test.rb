@@ -1,9 +1,9 @@
 require "test_helper"
 
-# The marketing home page is root only when the storefront runtime flag is
-# off (or the module was omitted at generation). Flip the flag and reload
-# routes so the default tree can still assert markup without depending on
-# generation-time omission.
+# The Sandclock home page is the product surface: the hourglass timer is
+# root for everyone, guests and signed-in visitors alike. These tests pin
+# the public shell (skip link, main region, footer legal links) alongside
+# the timer itself.
 class HomePageTest < ActionDispatch::IntegrationTest
   setup do
     @foundation = Rails.configuration.x.foundation
@@ -18,19 +18,17 @@ class HomePageTest < ActionDispatch::IntegrationTest
     Rails.application.reload_routes!
   end
 
-  test "home page always describes core foundation capabilities" do
+  test "home page renders the hourglass timer in the public shell" do
     get root_path
 
     assert_response :success
-    assert_select "h1"
-    assert_select "[data-capability=accounts]"
-    assert_select "[data-capability=organizations]"
-    assert_select "[data-capability=billing]"
-    assert_select "[data-capability=design]"
-    assert_select "[data-capability=security]"
-    assert_select "[data-capability=native]"
-    assert_select ".md-pricing-grid .md-price-card", count: PricingPlans.plans.size
-    assert_select "a[href='#{pricing_path}']", minimum: 1
+    assert_select "main#main-content"
+    assert_select "a.md-skip-link[href='#main-content']"
+    assert_select "h1", text: "Hourglass timer"
+    assert_select "[data-controller=sandclock]", count: 1
+    assert_select "button.sandclock__preset", count: TimerSession.presets.size
+    assert_select "footer a[href='#{legal_terms_path}']", minimum: 1
+    assert_select "footer a[href='#{legal_privacy_path}']", minimum: 1
   end
 
   test "home page reflects storefront module availability" do
@@ -51,7 +49,7 @@ class HomePageTest < ActionDispatch::IntegrationTest
       get root_path
       assert_response :success
       assert_select "[data-module=storefront]", count: 0
-      assert_select "[data-capability=accounts]"
+      assert_select "[data-controller=sandclock]", count: 1
     end
   end
 
@@ -73,7 +71,7 @@ class HomePageTest < ActionDispatch::IntegrationTest
       get root_path
       assert_response :success
       assert_select "[data-module=crm]", count: 0
-      assert_select "[data-capability=organizations]"
+      assert_select "[data-controller=sandclock]", count: 1
     end
   end
 
@@ -85,9 +83,8 @@ class HomePageTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "[data-module=storefront]", count: 0
       assert_select "[data-module=crm]", count: 0
-      assert_select "[data-capability=accounts]"
-      assert_select "[data-capability=billing]"
-      assert_select "[data-capability=native]"
+      assert_select "[data-controller=sandclock]", count: 1
+      assert_select "button.sandclock__preset", count: TimerSession.presets.size
     end
   end
 end

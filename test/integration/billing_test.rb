@@ -6,6 +6,13 @@ class BillingTest < ActionDispatch::IntegrationTest
     @organization = create_billable_organization(owner: @owner)
   end
 
+  # The configured product domain drives every generated link. Tests pin the
+  # host header to an attacker-controlled value and assert the returned
+  # Stripe URLs still point at the product's own origin.
+  def product_origin
+    "https://#{Rails.configuration.x.foundation[:domain]}"
+  end
+
   test "public pricing renders configured tiers and interval toggle" do
     get pricing_path
     assert_response :success
@@ -104,8 +111,8 @@ class BillingTest < ActionDispatch::IntegrationTest
     assert_redirected_to "https://checkout.stripe.test/session_stub"
     assert_equal @organization, captured[:organization]
     assert_equal "price_pro_yearly", captured[:price_id]
-    assert_equal "https://example.com/billing?checkout=success", captured[:success_url]
-    assert_equal "https://example.com/pricing?interval=year", captured[:cancel_url]
+    assert_equal "#{product_origin}/billing?checkout=success", captured[:success_url]
+    assert_equal "#{product_origin}/pricing?interval=year", captured[:cancel_url]
     assert_no_match(/attacker\.invalid/, captured.values.join(" "))
   end
 
@@ -159,6 +166,6 @@ class BillingTest < ActionDispatch::IntegrationTest
     assert_response :see_other
     assert_redirected_to "https://billing.stripe.test/portal_stub"
     assert_equal @organization, portal_arguments[:organization]
-    assert_equal "https://example.com/billing", portal_arguments[:return_url]
+    assert_equal "#{product_origin}/billing", portal_arguments[:return_url]
   end
 end

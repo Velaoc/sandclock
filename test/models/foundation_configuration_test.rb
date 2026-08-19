@@ -38,10 +38,14 @@ class FoundationConfigurationTest < ActiveSupport::TestCase
     end
   end
 
-  test "foundation config template defaults" do
+  test "foundation config carries the stamped product identity" do
     foundation = Rails.configuration.x.foundation
 
-    assert_equal "Application", foundation[:application_name]
+    # The fork is identity-stamped: the template "Application" placeholder
+    # must never ship. The manifest and layout fall back to "Application"
+    # only when the product name is blank.
+    assert_equal "Sandclock", foundation[:application_name]
+    assert_not_equal "Application", foundation[:application_name]
     assert_match(/\A#\h{6}\z/, foundation[:brand_seed_color])
     assert_equal "platform", foundation[:product_surface]
     assert_equal "material", foundation[:design_skin]

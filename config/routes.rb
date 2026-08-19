@@ -130,6 +130,8 @@ Rails.application.routes.draw do
     get "session", to: "sessions#show", as: :session
   end
 
-  # Minimal landing page until the M7 marketing set replaces it.
-    root "foundation/home#show"
+  # Sandclock home: the hourglass timer is the root experience. Guests and
+  # signed-in visitors both land here; the timer itself needs no account.
+  root "foundation/home#show"
+  post "timers", to: "foundation/home#create", as: :timers
 end
