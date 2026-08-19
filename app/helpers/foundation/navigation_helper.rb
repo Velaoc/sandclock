@@ -2,17 +2,16 @@
 
 module Foundation
   # Builds primary navigation from the configured product surface so chrome
-  # matches the app being built (docs/PRODUCT_SURFACE.md).
+  # matches the app being built (docs/PRODUCT_SURFACE.md). Sandclock is a
+  # single-purpose timer: the home hourglass is the only destination, so
+  # signed-in visitors get a single Home entry and no storefront chrome.
   module NavigationHelper
     def foundation_primary_nav_items(user:)
       items = []
       surface = Foundation.product_surface
       operator = user&.admin? == true
 
-
-      # When storefront is omitted the shop/cart block above is stripped; keep
-      # a plain home entry for surfaces that still want one.
-      if !surface.feature?(:shop) && surface.feature?(:home) && items.none? { |item| item[:label] == "Home" || item[:label] == "Shop" }
+      if surface.feature?(:home) && items.none? { |item| item[:label] == "Home" || item[:label] == "Shop" }
         items << {
           label: "Home",
           icon: :home,
@@ -27,15 +26,6 @@ module Foundation
           icon: :workspaces,
           href: organizations.organizations_path,
           active: request.path.start_with?("/organizations")
-        }
-      end
-
-      if surface.feature?(:billing)
-        items << {
-          label: "Billing",
-          icon: :payments,
-          href: billing_path,
-          active: request.path.start_with?("/billing") || request.path == pricing_path
         }
       end
 
@@ -68,7 +58,6 @@ module Foundation
         }
       end
 
-
       if surface.feature?(:admin, operator: operator)
         items << {
           label: "Admin",
@@ -82,15 +71,9 @@ module Foundation
     end
 
     def foundation_public_footer_links
-      links = []
-      surface = Foundation.product_surface
-
-
-      if links.empty? && (surface.feature?(:pricing) || surface.feature?(:billing))
-        links << { label: "Pricing", href: pricing_path }
-      end
-
-      links
+      # Sandclock keeps only legal and support links in the footer; there is
+      # no pricing, billing, or storefront surface to advertise.
+      []
     end
 
     def foundation_design_skin_body_class

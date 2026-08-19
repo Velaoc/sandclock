@@ -61,7 +61,7 @@ class AdminActionsTest < ActionDispatch::IntegrationTest
     assert_equal "admin_revoked", target_session.ended_reason
     assert Sessions::Event.revocations.exists?(session_id: target_session.id)
 
-    target_browser.get billing_path
+    target_browser.get root_path
     target_browser.assert_redirected_to new_user_session_path
   end
 
@@ -83,7 +83,7 @@ class AdminActionsTest < ActionDispatch::IntegrationTest
     assert_equal actor_ids.sort, @admin.sessions.live.where(id: actor_ids).pluck(:id).sort
 
     two_target_browsers.each do |browser|
-      browser.get billing_path
+      browser.get root_path
       browser.assert_redirected_to new_user_session_path
     end
   end

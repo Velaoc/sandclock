@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require "test_helper"
 
 class ReauthenticationTest < ActionDispatch::IntegrationTest
@@ -101,8 +99,8 @@ class ReauthenticationTest < ActionDispatch::IntegrationTest
 
   test "path-absolute return target accepted" do
     sign_in_as(@user)
-    post reauthentication_path, params: { password: PASSWORD, return_to: "/billing" }
-    assert_redirected_to "/billing"
+    post reauthentication_path, params: { password: PASSWORD, return_to: "/settings/sessions" }
+    assert_redirected_to "/settings/sessions"
   end
 
   test "rate limiter trips on account key" do
@@ -227,54 +225,6 @@ class ReauthenticationTest < ActionDispatch::IntegrationTest
     assert_not Foundation::Reauthentication.open_window?({})
   end
 
-  test "billing portal blocked without window" do
-    organization = Organizations::Organization.create!(name: "Portal Gate")
-    Organizations::Membership.create!(user: @user, organization: organization, role: "owner")
-    customer = Pay::Stripe::Customer.create!(
-      owner: organization, processor: "stripe", processor_id: "cus_reauth_portal", default: true
-    )
-    Pay::Stripe::Subscription.create!(
-      customer: customer, name: "default", processor_id: "sub_reauth_portal",
-      processor_plan: "price_pro_monthly", status: "active"
-    )
-
-    sign_in_as(@user)
-    post organizations.switch_organization_path(organization)
-
-    called = false
-    portal = lambda do |**_|
-      called = true
-      "https://billing.stripe.test/blocked"
-    end
-    with_stubbed_singleton_method(Foundation::BillingGateway, :portal_url, portal) do
-      post billing_portal_path
-    end
-    assert_redirected_to new_reauthentication_path
-    assert_not called
-  end
-
-  test "billing portal allowed with window" do
-    organization = Organizations::Organization.create!(name: "Portal Open")
-    Organizations::Membership.create!(user: @user, organization: organization, role: "owner")
-    customer = Pay::Stripe::Customer.create!(
-      owner: organization, processor: "stripe", processor_id: "cus_reauth_open", default: true
-    )
-    Pay::Stripe::Subscription.create!(
-      customer: customer, name: "default", processor_id: "sub_reauth_open",
-      processor_plan: "price_pro_monthly", status: "active"
-    )
-
-    sign_in_as(@user)
-    post organizations.switch_organization_path(organization)
-    grant_reauthentication!
-
-    portal = lambda { |**_| "https://billing.stripe.test/portal_ok" }
-    with_stubbed_singleton_method(Foundation::BillingGateway, :portal_url, portal) do
-      post billing_portal_path
-    end
-    assert_redirected_to "https://billing.stripe.test/portal_ok"
-  end
-
   test "admin assign_plan blocked without window" do
     admin = users(:admin)
     organization = Organizations::Organization.create!(name: "Admin Gate Org")
@@ -365,8 +315,8 @@ class ReauthenticationTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
     stub_oauth(:github, uid: identities(:confirmed_github).uid, email: @user.email)
 
-    complete_oauth_step_up!("github", return_to: "/billing")
-    assert_redirected_to "/billing"
+    complete_oauth_step_up!("github", return_to: "/settings/sessions")
+    assert_redirected_to "/settings/sessions"
 
     delete settings_connection_path(identities(:confirmed_github))
     assert_redirected_to settings_connections_path

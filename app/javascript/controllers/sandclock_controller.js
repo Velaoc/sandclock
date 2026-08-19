@@ -10,10 +10,21 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = [
     "glass", "topSand", "bottomSand", "stream", "readout", "state",
-    "preset", "start", "startLabel", "reset", "permission"
+    "preset", "start", "startLabel", "reset", "permission", "mirror"
   ]
 
   static values = { presets: Array }
+
+  // The hourglass is drawn at 220x360. The top bulb spans y=22..128 (its
+  // sand surface falls toward the neck as it drains) and the bottom bulb
+  // spans y=232..338 (its sand surface rises from the floor as it fills).
+  // The neck sits at x=110 and the stream is 12 wide.
+  static TOP_NECK_Y = 128
+  static BOTTOM_NECK_Y = 232
+  static BULB_TOP_Y = 22
+  static BULB_BOTTOM_Y = 338
+  static BULB_CX = 110
+  static STREAM_W = 12
 
   connect() {
     this.selectedMinutes = null
@@ -32,10 +43,12 @@ export default class extends Controller {
     }
 
     this.selectPreset(this.presetTargets[0])
+    this.syncTopbarClock()
   }
 
   disconnect() {
     this.stopTicking()
+    this.stopTopbarClock()
   }
 
   select(event) {
@@ -90,8 +103,9 @@ export default class extends Controller {
     }
 
     this.createRun()
-    this.tickId = window.setInterval(() => this.tick(), 250)
+    this.tickId = window.setInterval(() => this.tick(), 200)
     this.tick()
+    this.syncTopbarClock()
   }
 
   reset() {
@@ -107,6 +121,7 @@ export default class extends Controller {
     this.startLabelTarget.textContent = "Start"
     this.resetTarget.hidden = true
     this.presetTargets.forEach((preset) => { preset.disabled = false })
+    this.syncTopbarClock()
   }
 
   stopTicking() {
@@ -133,6 +148,8 @@ export default class extends Controller {
 
     this.notify()
     this.flashTitle()
+    this.chime()
+    this.syncTopbarClock()
   }
 
   createRun() {
@@ -156,6 +173,32 @@ export default class extends Controller {
       })
     } catch (_error) {
       // Notification construction is best-effort.
+    }
+  }
+
+  chime() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext
+      if (!Ctx) return
+      const ctx = new Ctx()
+      const notes = [ 880, 1174.66, 1567.98 ]
+      notes.forEach((frequency, index) => {
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.type = "sine"
+        osc.frequency.value = frequency
+        const start = ctx.currentTime + index * 0.16
+        const end = start + 0.55
+        gain.gain.setValueAtTime(0.0001, start)
+        gain.gain.exponentialRampToValueAtTime(0.16, start + 0.02)
+        gain.gain.exponentialRampToValueAtTime(0.0001, end)
+        osc.connect(gain)
+        gain.connect(ctx.destination)
+        osc.start(start)
+        osc.stop(end + 0.05)
+      })
+    } catch (_error) {
+      // Chimes are best-effort; the visual finish still stands alone.
     }
   }
 
@@ -185,24 +228,66 @@ export default class extends Controller {
     if (this.readoutTarget.textContent !== text) this.readoutTarget.textContent = text
   }
 
-  // Sand animation: the top bulb empties and the bottom bulb fills at the
-  // same rate. Each pile is clipped to its bulb; the stream between them is
-  // visible only while the timer is running and still has sand to drop.
+  // The top bulb empties and the bottom bulb fills at the same rate. Each
+  // pile is a layer scaled from its bulb's neck line (top) or floor line
+  // (bottom), so the sand surface stays level while grains fall. When only
+  // a sliver remains, the last grains "trickle" with a fine jitter so the
+  // finish feels organic.
   renderSand() {
     const fraction = this.totalMs > 0 ? Math.max(0, Math.min(1, this.remainingMs / this.totalMs)) : 0
-
     const top = this.topSandTarget
     const bottom = this.bottomSandTarget
 
-    const height = top.clientHeight
-    if (height > 0) {
-      const topHeight = Math.max(4, Math.round(height * fraction))
-      const bottomHeight = Math.max(4, Math.round(height * (1 - fraction)))
-      top.style.height = `${topHeight}px`
-      bottom.style.height = `${bottomHeight}px`
-    }
+    top.setAttribute("transform", this.pileTransform(this.constructor.TOP_NECK_Y, fraction))
+    bottom.setAttribute("transform", this.pileTransform(this.constructor.BULK_BOTTOM_Y, 1 - fraction))
 
-    const running = this.finished || fraction >= 1 ? 0 : 1
+    const running = (this.finished || fraction >= 1) ? 0 : 1
     this.streamTarget.style.opacity = String(running)
+
+    if (running && fraction < 0.06) {
+      const drift = Math.round((Math.random() - 0.5) * 3)
+      this.streamTarget.setAttribute("transform", `translate(${drift} 0)`)
+    } else {
+      this.streamTarget.removeAttribute("transform")
+    }
+  }
+
+  // Scale the sand layer vertically around a fixed anchor line: the neck
+  // for the top bulb (sand drains toward it) and the floor for the bottom
+  // bulb (sand piles up from it). Returns an SVG transform string.
+  pileTransform(anchorY, fill) {
+    const clamped = Math.max(0, Math.min(1, fill))
+    const scale = Math.max(0.001, clamped)
+    return `translate(${this.constructor.BULB_CX} ${anchorY}) scale(1 ${scale}) translate(${-this.constructor.BULB_CX} ${-anchorY})`
+  }
+
+  // Live remaining time in the top bar while a run is active, so the clock
+  // follows the user even when they scroll away from the stage.
+  syncTopbarClock() {
+    this.stopTopbarClock()
+    const label = document.querySelector("[data-sandclock-topbar-time]")
+    if (!label) return
+    const running = this.tickId !== null && !this.finished
+    label.hidden = !running
+    label.setAttribute("aria-hidden", running ? "false" : "true")
+    if (!running) return
+
+    const update = () => {
+      if (!this.tickId || this.finished) return
+      const remaining = Math.max(0, this.deadline - Date.now())
+      const totalSeconds = Math.ceil(remaining / 1000)
+      const minutes = Math.floor(totalSeconds / 60)
+      const seconds = totalSeconds % 60
+      label.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+    }
+    update()
+    this.topbarId = window.setInterval(update, 1000)
+  }
+
+  stopTopbarClock() {
+    if (this.topbarId) {
+      window.clearInterval(this.topbarId)
+      this.topbarId = null
+    }
   }
 }

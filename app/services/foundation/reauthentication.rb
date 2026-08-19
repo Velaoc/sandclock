@@ -15,11 +15,9 @@ module Foundation
     GENERIC_FAILURE = "Confirmation failed. Please try again."
     ALLOWED_RETURN_PREFIXES = %w[
       /settings
-      /billing
       /organizations
       /admin
       /users
-      /pricing
     ].freeze
 
     module_function

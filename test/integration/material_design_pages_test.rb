@@ -1,7 +1,7 @@
 require "test_helper"
 
 class MaterialDesignPagesTest < ActionDispatch::IntegrationTest
-  test "public landing exposes the storefront catalog and public shell" do
+  test "public landing exposes the hourglass timer and public shell" do
     get root_path
 
     assert_response :success
@@ -9,17 +9,12 @@ class MaterialDesignPagesTest < ActionDispatch::IntegrationTest
     assert_select "footer a[href='#{legal_terms_path}']", minimum: 1
   end
 
-  test "auth and pricing pages use local Material assets without a font CDN" do
+  test "auth pages use local Material assets without a font CDN" do
     get new_user_session_path
     assert_response :success
     assert_select "form input[type=email]"
     assert_select "form input[type=password]"
 
-    get pricing_path
-    assert_response :success
-    assert_select ".md-tabs"
-    assert_select ".md-price-card", count: PricingPlans.plans.size
-    assert_select "button[data-foundation--theme-target=button][aria-haspopup]", count: 0
     assert_not_includes response.body, "fonts.googleapis.com"
     assert_not_includes response.body, "fonts.gstatic.com"
   end

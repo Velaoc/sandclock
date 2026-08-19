@@ -5,19 +5,6 @@ require "test_helper"
 # the public shell (skip link, main region, footer legal links) alongside
 # the timer itself.
 class HomePageTest < ActionDispatch::IntegrationTest
-  setup do
-    @foundation = Rails.configuration.x.foundation
-    @storefront_flag = %w[storefront enabled].join("_").to_sym
-    @previous_storefront = @foundation[@storefront_flag]
-    @foundation[@storefront_flag] = false
-    Rails.application.reload_routes!
-  end
-
-  teardown do
-    @foundation[@storefront_flag] = @previous_storefront if @storefront_flag
-    Rails.application.reload_routes!
-  end
-
   test "home page renders the hourglass timer in the public shell" do
     get root_path
 
@@ -31,60 +18,25 @@ class HomePageTest < ActionDispatch::IntegrationTest
     assert_select "footer a[href='#{legal_privacy_path}']", minimum: 1
   end
 
-  test "home page reflects storefront module availability" do
+  test "home page carries no sign-in, sign-up, pricing, or billing links" do
     get root_path
+
     assert_response :success
-
-    if Foundation.module_available?("storefront")
-      assert_select "[data-module=storefront]", count: 1
-    else
-      assert_select "[data-module=storefront]", count: 0
-    end
-
-    with_stubbed_singleton_method(Foundation, :module_available?, lambda { |name, root: Rails.root|
-      return false if name.to_s == "storefront"
-
-      Foundation::Modules.available?(name, root: root)
-    }) do
-      get root_path
-      assert_response :success
-      assert_select "[data-module=storefront]", count: 0
-      assert_select "[data-controller=sandclock]", count: 1
-    end
+    assert_select "a[href='#{new_user_session_path}']", count: 0
+    assert_select "a[href='#{new_user_registration_path}']", count: 0
+    assert_select "a[href='/pricing']", count: 0
+    assert_select "a[href='/billing']", count: 0
+    assert_select "nav.md-navigation", count: 0
   end
 
-  test "home page reflects crm module availability" do
+  test "home page renders the hourglass glass artwork" do
     get root_path
+
     assert_response :success
-
-    if Foundation.module_available?("crm")
-      assert_select "[data-module=crm]", count: 1
-    else
-      assert_select "[data-module=crm]", count: 0
-    end
-
-    with_stubbed_singleton_method(Foundation, :module_available?, lambda { |name, root: Rails.root|
-      return false if name.to_s == "crm"
-
-      Foundation::Modules.available?(name, root: root)
-    }) do
-      get root_path
-      assert_response :success
-      assert_select "[data-module=crm]", count: 0
-      assert_select "[data-controller=sandclock]", count: 1
-    end
-  end
-
-  test "home page hides both optional modules when neither is available" do
-    with_stubbed_singleton_method(Foundation, :module_available?, lambda { |*|
-      false
-    }) do
-      get root_path
-      assert_response :success
-      assert_select "[data-module=storefront]", count: 0
-      assert_select "[data-module=crm]", count: 0
-      assert_select "[data-controller=sandclock]", count: 1
-      assert_select "button.sandclock__preset", count: TimerSession.presets.size
-    end
+    assert_select ".hourglass", count: 1
+    assert_select ".hourglass__svg", count: 1
+    assert_select "[data-sandclock-target=topSand]"
+    assert_select "[data-sandclock-target=bottomSand]"
+    assert_select "[data-sandclock-target=stream]"
   end
 end

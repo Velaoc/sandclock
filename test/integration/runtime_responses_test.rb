@@ -32,9 +32,9 @@ class RuntimeResponsesTest < ActionDispatch::IntegrationTest
 
 
   # SPEC M9.2 puts every generated link on the APP_HOST origin, not only the
-  # ones a mailer renders. A controller and a mailer must agree even while the
-  # request carries a different Host.
-  test "APP_HOST is the host of controller-generated and mailer-generated URLs alike" do
+  # ones a mailer renders. A controller-triggered mail and the mailer itself
+  # must agree even while the request carries a different Host.
+  test "APP_HOST is the host of controller-triggered mail links alike" do
     owner = users(:confirmed)
     organization = Organizations::Organization.create!(name: "Runtime Links")
     Organizations::Membership.create!(user: owner, organization: organization, role: "owner")
@@ -44,18 +44,16 @@ class RuntimeResponsesTest < ActionDispatch::IntegrationTest
       post user_session_path, params: { user: { email: owner.email, password: "correct horse battery" } }
       post organizations.switch_organization_path(organization)
 
-      captured = nil
-      checkout = lambda do |**arguments|
-        captured = arguments
-        "https://checkout.stripe.test/session_stub"
-      end
-      with_stubbed_singleton_method(Foundation::BillingGateway, :checkout_url, checkout) do
-        post billing_checkout_path, params: { plan: "pro", interval: "month" }
+      ActionMailer::Base.deliveries.clear
+      perform_enqueued_jobs do
+        post organizations.organization_invitations_path,
+          params: { invitation: { email: "guest@example.com", role: "member" } }
       end
 
-      assert_equal "https://links.canonical.example/billing?checkout=success", captured[:success_url]
-      assert_equal "https://links.canonical.example/pricing?interval=month", captured[:cancel_url]
-      assert_no_match(/attacker\.invalid/, captured.values.join(" "))
+      mail = ActionMailer::Base.deliveries.last
+      assert mail
+      assert_includes mail.body.encoded, "https://links.canonical.example/invitations/mail/"
+      assert_no_match(/attacker\.invalid/, mail.body.encoded)
     end
   end
 end

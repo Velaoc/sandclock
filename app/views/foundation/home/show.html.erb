@@ -11,17 +11,87 @@
     </header>
 
     <div class="sandclock__stage">
-      <div class="sandclock__glass" data-sandclock-target="glass" aria-hidden="true">
-        <div class="sandclock__bulb sandclock__bulb--top">
-          <div class="sandclock__sand sandclock__sand--top" data-sandclock-target="topSand"></div>
-        </div>
-        <div class="sandclock__neck">
-          <div class="sandclock__stream" data-sandclock-target="stream"></div>
-        </div>
-        <div class="sandclock__bulb sandclock__bulb--bottom">
-          <div class="sandclock__sand sandclock__sand--bottom" data-sandclock-target="bottomSand"></div>
-        </div>
-        <div class="sandclock__frame" data-sandclock-target="frame"></div>
+      <div class="hourglass" data-sandclock-target="glass" role="img"
+        aria-label="An hourglass showing the time remaining">
+        <svg class="hourglass__svg" viewBox="0 0 220 360" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="hg-glass" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="rgba(148,163,184,0.30)"/>
+              <stop offset="0.5" stop-color="rgba(226,232,240,0.52)"/>
+              <stop offset="1" stop-color="rgba(148,163,184,0.30)"/>
+            </linearGradient>
+            <linearGradient id="hg-sand" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#F6C453"/>
+              <stop offset="1" stop-color="#E29A3B"/>
+            </linearGradient>
+            <radialGradient id="hg-top-sand" cx="0.5" cy="0.8" r="0.75">
+              <stop offset="0" stop-color="#FAD67A"/>
+              <stop offset="1" stop-color="#E29A3B"/>
+            </radialGradient>
+            <radialGradient id="hg-bottom-sand" cx="0.5" cy="0.15" r="0.75">
+              <stop offset="0" stop-color="#FAD67A"/>
+              <stop offset="1" stop-color="#E29A3B"/>
+            </radialGradient>
+            <linearGradient id="hg-brass" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#F7D9A0"/>
+              <stop offset="0.5" stop-color="#C9974B"/>
+              <stop offset="1" stop-color="#8F6424"/>
+            </linearGradient>
+            <clipPath id="hg-top-clip">
+              <path d="M110 22 C 154 22, 184 54, 184 106 L 184 128 L 36 128 L 36 106 C 36 54, 66 22, 110 22 Z"/>
+            </clipPath>
+            <clipPath id="hg-bottom-clip">
+              <path d="M36 232 L 184 232 L 184 254 C 184 306, 154 338, 110 338 C 66 338, 36 306, 36 254 Z"/>
+            </clipPath>
+          </defs>
+
+          <!-- Inner glass silhouette between the brass collars -->
+          <path d="M36 128 L 184 128 L 184 232 L 36 232 Z" fill="rgba(203,213,225,0.16)"/>
+          <path d="M110 22 C 154 22, 184 54, 184 106 L 184 128 L 36 128 L 36 106 C 36 54, 66 22, 110 22 Z" fill="url(#hg-glass)"/>
+          <path d="M36 232 L 184 232 L 184 254 C 184 306, 154 338, 110 338 C 66 338, 36 306, 36 254 Z" fill="url(#hg-glass)"/>
+
+          <!-- Falling stream between the bulbs -->
+          <g data-sandclock-target="stream" class="hourglass__stream">
+            <rect x="104" y="128" width="12" height="104" rx="6" fill="url(#hg-sand)" opacity="0.92"/>
+            <rect x="106.5" y="128" width="7" height="104" fill="#FAD67A" opacity="0.6"/>
+          </g>
+
+          <!-- Top sand pile: anchored at the neck, the surface falls as it drains -->
+          <g clip-path="url(#hg-top-clip)" data-sandclock-target="topSand" class="hourglass__pile hourglass__pile--top">
+            <rect x="36" y="22" width="148" height="106" fill="url(#hg-top-sand)"/>
+            <path d="M36 22 L 184 22 L 184 128 L 36 128 Z" fill="#E8A33D" opacity="0.35"/>
+            <ellipse cx="110" cy="124" rx="90" ry="9" fill="#F6C453" opacity="0.85"/>
+            <ellipse cx="110" cy="120" rx="40" ry="5" fill="#FAD67A" opacity="0.7"/>
+          </g>
+
+          <!-- Bottom sand pile: anchored at the floor, the mound rises as it fills -->
+          <g clip-path="url(#hg-bottom-clip)" data-sandclock-target="bottomSand" class="hourglass__pile hourglass__pile--bottom">
+            <rect x="36" y="232" width="148" height="106" fill="url(#hg-bottom-sand)"/>
+            <ellipse cx="110" cy="236" rx="90" ry="9" fill="#F6C453" opacity="0.85"/>
+            <ellipse cx="110" cy="240" rx="40" ry="5" fill="#FAD67A" opacity="0.7"/>
+            <path d="M36 232 L 184 232 L 184 338 L 36 338 Z" fill="#C9852F" opacity="0.35"/>
+          </g>
+
+          <!-- Brass frame: caps, collars, posts and feet -->
+          <rect x="92" y="2" width="36" height="20" rx="2" fill="url(#hg-brass)"/>
+          <rect x="92" y="338" width="36" height="20" rx="2" fill="url(#hg-brass)"/>
+          <rect x="34" y="122" width="152" height="14" rx="7" fill="url(#hg-brass)"/>
+          <rect x="34" y="224" width="152" height="14" rx="7" fill="url(#hg-brass)"/>
+          <rect x="32" y="126" width="8" height="12" rx="2" fill="url(#hg-brass)"/>
+          <rect x="180" y="126" width="8" height="12" rx="2" fill="url(#hg-brass)"/>
+          <rect x="32" y="222" width="8" height="12" rx="2" fill="url(#hg-brass)"/>
+          <rect x="180" y="222" width="8" height="12" rx="2" fill="url(#hg-brass)"/>
+          <rect x="96" y="124" width="28" height="12" rx="2" fill="#8F6424" opacity="0.5"/>
+          <rect x="96" y="224" width="28" height="12" rx="2" fill="#8F6424" opacity="0.5"/>
+          <rect x="31" y="110" width="6" height="10" rx="2" fill="url(#hg-brass)"/>
+          <rect x="183" y="110" width="6" height="10" rx="2" fill="url(#hg-brass)"/>
+          <rect x="31" y="240" width="6" height="10" rx="2" fill="url(#hg-brass)"/>
+          <rect x="183" y="240" width="6" height="10" rx="2" fill="url(#hg-brass)"/>
+
+          <!-- Glass edge highlights -->
+          <path d="M42 108 C 42 60, 68 28, 108 25" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M42 252 C 42 300, 68 332, 108 335" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
       </div>
 
       <p class="sandclock__readout" data-sandclock-target="readout" role="timer" aria-live="polite" aria-label="Time remaining">05:00</p>

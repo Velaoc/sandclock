@@ -17,7 +17,7 @@ class SandclockHomeTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: "Hourglass timer"
     assert_select "[data-controller=sandclock]", count: 1
-    assert_select ".sandclock__glass", count: 1
+    assert_select ".hourglass", count: 1
     assert_select "[data-sandclock-target=readout]"
     assert_select "button.sandclock__preset", count: 3
 
@@ -34,6 +34,17 @@ class SandclockHomeTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, "data-sandclock-presets-value=\"[5,30,60]\""
+  end
+
+  test "home page renders the custom hourglass sand artwork" do
+    get root_path
+
+    assert_response :success
+    assert_select ".hourglass__svg", count: 1
+    assert_select "svg[viewBox='0 0 220 360']", count: 1
+    assert_select "[data-sandclock-target=topSand]"
+    assert_select "[data-sandclock-target=bottomSand]"
+    assert_select "[data-sandclock-target=stream]"
   end
 
   test "a guest can start a run without an account" do

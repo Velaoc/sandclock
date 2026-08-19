@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require "test_helper"
 
 # SPEC M14: native shell server contract. The single most important property
@@ -199,15 +197,18 @@ class NativeShellTest < ActionDispatch::IntegrationTest
 
   # --- Step-up reauthentication is not bypassed ---------------------------
 
-  test "native shell still requires step-up before gated billing portal" do
+  test "native shell still requires step-up before gated device revocation" do
     sign_in_native users(:confirmed)
-    organization = Organizations::Organization.create!(name: "Native Org")
-    Organizations::Membership.create!(user: users(:confirmed), organization: organization, role: "owner")
-    post organizations.switch_organization_path(organization),
-      headers: { "User-Agent" => NATIVE_IOS_UA }
+    other_browser = open_session
+    other_browser.post user_session_path,
+      params: { user: { email: users(:confirmed).email, password: PASSWORD } },
+      headers: { "User-Agent" => "NativeGate/1.0" }
+    other_browser.assert_response :redirect
+    target = users(:confirmed).sessions.live.find_by!(user_agent: "NativeGate/1.0")
 
-    post billing_portal_path, headers: { "User-Agent" => NATIVE_IOS_UA }
+    delete settings_sessions_session_path(target), headers: { "User-Agent" => NATIVE_IOS_UA }
     assert_redirected_to new_reauthentication_path
+    assert_nil target.reload.ended_at
   end
 
   private

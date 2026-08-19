@@ -32,7 +32,7 @@ class HostAuthorizationTest < ActiveSupport::TestCase
     # IP or internal hostname, so both must bypass host authorization.
     assert_equal 200, request_status(app, "10.0.0.7", "/up")
     assert_equal 200, request_status(app, "10.0.0.7", "/healthcheck")
-    assert_equal 403, request_status(app, "10.0.0.7", "/billing")
+    assert_equal 403, request_status(app, "10.0.0.7", "/")
   end
 
   test "association files remain reachable on the product domain" do

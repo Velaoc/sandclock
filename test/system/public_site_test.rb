@@ -19,11 +19,12 @@ class PublicSiteTest < ApplicationSystemTestCase
     within "header.md-top-app-bar" do
       assert_selector "a.md-wordmark[href='#{root_path}'][aria-label='#{app_name} home']"
       assert_selector "a.md-wordmark .md-wordmark__name", text: app_name
-      assert_link "Sign in", href: new_user_session_path
     end
 
-    # The adaptive navigation belongs to the signed-in shell only; a guest
-    # page that grew one would be leaking the authenticated layout.
+    # Sandclock is a single-purpose timer: no sign-in or sign-up links in
+    # the public chrome, and no adaptive navigation on a guest page.
+    assert_no_link "Sign in"
+    assert_no_link "Get started"
     assert_no_selector "nav.md-navigation"
   end
 
@@ -48,8 +49,8 @@ class PublicSiteTest < ApplicationSystemTestCase
   test "public controls meet the minimum pointer target size" do
     visit root_path
 
-    assert_selector "header.md-top-app-bar a", minimum: 4
-    assert_selector "footer.md-footer a", minimum: 4
+    assert_selector "header.md-top-app-bar a", minimum: 2
+    assert_selector "footer.md-footer a", minimum: 3
 
     undersized = page.evaluate_script(<<~JAVASCRIPT)
       Array.from(document.querySelectorAll(

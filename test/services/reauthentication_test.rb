@@ -18,7 +18,6 @@ class ReauthenticationHelpersTest < ActiveSupport::TestCase
   test "safe_return_path accepts path-absolute allowed prefixes" do
     default = "/settings/sessions"
 
-    assert_equal "/billing", Foundation::Reauthentication.safe_return_path("/billing", default: default)
     assert_equal "/settings/connections",
       Foundation::Reauthentication.safe_return_path("/settings/connections", default: default)
     assert_equal "/organizations/1",
@@ -30,8 +29,8 @@ class ReauthenticationHelpersTest < ActiveSupport::TestCase
   test "safe_return_path accepts same-origin absolute URLs as path only" do
     default = "/settings/sessions"
     origin = Foundation.runtime_config.canonical_origin
-    path = Foundation::Reauthentication.safe_return_path("#{origin}/billing", default: default)
-    assert_equal "/billing", path
+    path = Foundation::Reauthentication.safe_return_path("#{origin}/settings/sessions", default: default)
+    assert_equal "/settings/sessions", path
   end
 
   test "open_window? fails closed on blank garbage and past values" do
